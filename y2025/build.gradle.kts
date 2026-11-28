@@ -14,7 +14,7 @@ application {
 dependencies {
     implementation(project(":shared"))
     implementation("tools.aqua:z3-turnkey:4.14.1")
-    testImplementation("org.junit.jupiter:junit-jupiter:5.9.0")
+    testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")
 }
 val compileKotlin: KotlinCompile by tasks
 compileKotlin.compilerOptions {
