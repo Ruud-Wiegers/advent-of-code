@@ -20,7 +20,7 @@ object Day01 : AdventSolution(2026, 1, "???") {
         .map(String::toInt)
         .groupingBy { it }
         .eachCount()
-        .entries.sortedBy { it.value }
+        .entries.sortedByDescending { it.value }
         .map { it.key }
 
 }
