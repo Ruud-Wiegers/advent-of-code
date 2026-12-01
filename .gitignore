@@ -14,9 +14,7 @@ out/**
 data/**/*.txt
 **/data/**/*.txt
 
-**/build/**
-.gradle/**
-gradle
+**/target/**
 */out/production/**
 */out/test/**
 /.kotlin/
