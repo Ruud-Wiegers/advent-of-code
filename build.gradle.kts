@@ -1,5 +1,5 @@
 plugins {
-    kotlin("jvm") version "2.2.21"
+    kotlin("jvm") version "2.4.21"
 }
 allprojects {
 
@@ -16,5 +16,11 @@ allprojects {
 subprojects {
     tasks.withType<Test> {
         useJUnitPlatform()
+    }
+
+    pluginManager.withPlugin("java") {
+        dependencies {
+            "testRuntimeOnly"("org.junit.platform:junit-platform-launcher")
+        }
     }
 }

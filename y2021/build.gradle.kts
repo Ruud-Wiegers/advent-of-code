@@ -11,5 +11,5 @@ application {
 
 dependencies {
     implementation(project(":shared"))
-    testImplementation("org.junit.jupiter:junit-jupiter:5.8.2")
+    testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")
 }
