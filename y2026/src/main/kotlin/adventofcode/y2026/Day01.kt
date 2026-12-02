@@ -6,7 +6,7 @@ import kotlin.math.sign
 
 fun main() = Day01.solve()
 
-object Day01 : AdventSolution(2026, 1, "???") {
+object Day01 : AdventSolution(2026, 1, "Dusty Shed") {
 
     override fun solvePartOne(input: String): Int = parseInput(input)
         .take(3)

@@ -1,24 +1,25 @@
 package adventofcode.y2026
 
 import adventofcode.io.AdventSolution
-import kotlin.math.absoluteValue
-import kotlin.math.sign
 
 fun main() = Day02.solve()
 
-object Day02 : AdventSolution(2026, 2, "???") {
+object Day02 : AdventSolution(2026, 2, "Fulminating Farmland") {
 
-    override fun solvePartOne(input: String) = parseInput(input)
-        .solve()
+    override fun solvePartOne(input: String): Int = input
+        .map("roygbv"::indexOf)
+        .fold(0) { position, newWaypoint ->
+            val currentWaypoint = position % 6
+            val adjustToWaypoint = position - currentWaypoint + newWaypoint
+            adjustToWaypoint + if (newWaypoint > currentWaypoint) 0 else 6
+        }
 
-    override fun solvePartTwo(input: String) = parseInput(input)
-        .solve()
-
-    private fun parseInput(input: String): String {
-        return input
+    //order all waypoints in order: "rvbgyo"
+    //every step, except for the first step off a red waypoint, goes to a new cycle of the rainbow
+    //all that remains is the color we're left standing on at the end
+    override fun solvePartTwo(input: String): Int {
+        val lastcolor = "oygbvr".indexOfFirst { it in input } + 1
+        return (input.length - 1) * 6 + lastcolor
     }
 
-    private fun String.solve(): Int {
-        return 0
-    }
 }
