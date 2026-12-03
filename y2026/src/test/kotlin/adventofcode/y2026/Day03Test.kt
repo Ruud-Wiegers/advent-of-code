@@ -7,13 +7,40 @@ internal class Day03Test {
 
     @Test
     fun solvePartOne() {
-        assertEquals(TODO(), Day03.solvePartOne(input))
+        assertEquals(1, Day03.solvePartOne("""
+            #...#
+            .....
+            .....
+            .....
+            #...#""".trimIndent()))
+
+        assertEquals(30, Day03.solvePartOne("""
+            #####
+            #####
+            #####
+            #####
+            #####""".trimIndent()))
+
     }
 
     @Test
     fun solvePartTwo() {
-        assertEquals(TODO(), Day03.solvePartTwo(input))
-    }
+        assertEquals(6, Day03.solvePartTwo("""
+            ..#....
+            ....#..
+            .#....#
+            ...#...
+            #....#.
+            ..#....
+            ....#..""".trimIndent()))
 
-    private val input = """???"""
+        assertEquals(196, Day03.solvePartTwo("""
+            #######
+            #######
+            #######
+            #######
+            #######
+            #######
+            #######""".trimIndent()))
+    }
 }
