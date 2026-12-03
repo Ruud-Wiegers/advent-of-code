@@ -1,55 +1,45 @@
 package adventofcode.y2026
 
 import adventofcode.io.AdventSolution
+import adventofcode.util.vector.Vec2
 
 fun main() = Day03.solve()
 
 object Day03 : AdventSolution(2026, 3, "Foggy Forest") {
 
     override fun solvePartOne(input: String): Int {
-        val grid = input.lines()
-
+        val trees: Set<Vec2> = parseInput(input)
         var count = 0
-        for (y in grid.indices) {
-            for (x in grid[0].indices) {
-                for (l in 1 until grid[0].length - x) {
-                    val x1 = x + l
-                    val y1 = y + l
-                    if (y1 !in grid.indices) break
-                    if (
-                        grid[y][x] == '#' &&
-                        grid[y][x1] == '#' &&
-                        grid[y1][x1] == '#' &&
-                        grid[y1][x] == '#'
-                    )
-                        count++
-                }
+        for (t1 in trees) {
+            for (t2 in trees.filter { t2 -> t1.y == t2.y && t1.x < t2.x }) {
+                val d = t2 - t1
+                val r = Vec2(-d.y, d.x)
+                if (t1 + r in trees && t2 + r in trees) count++
             }
         }
         return count
     }
 
     override fun solvePartTwo(input: String): Int {
-        val grid = input.lines()
-
+        val trees: Set<Vec2> = parseInput(input)
         var count = 0
-        for (y in grid.indices) {
-            for (x in grid[0].indices) {
-                for (l in 1 until grid[0].length - x) {
-                    val x1 = x + l
-                    val y1 = y + l
-                    if (y1 !in grid.indices) break
-                    for (d in 0 until l)
-                        if (
-                            grid[y][x + d] == '#' &&
-                            grid[y + d][x1] == '#' &&
-                            grid[y1][x1 - d] == '#' &&
-                            grid[y1 - d][x] == '#'
-                        )
-                            count++
-                }
+        for (t1 in trees) {
+            for (t2 in trees.filter { t2 -> t1.y <= t2.y && t1.x < t2.x }) {
+                val d = t2 - t1
+                val r = Vec2(-d.y, d.x)
+                val t3 = t1 + r
+                val t4 = t2 + r
+                if (t3 in trees && t4 in trees) count++
             }
         }
         return count
+    }
+
+    private fun parseInput(input: String) = buildSet {
+        input.lines().forEachIndexed { y, line ->
+            line.forEachIndexed { x, c ->
+                if (c == '#') add(Vec2(x, y))
+            }
+        }
     }
 }
