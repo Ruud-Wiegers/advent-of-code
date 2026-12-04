@@ -4,7 +4,7 @@ fun List<String>.transposeString(): List<String> =
     first().indices.map { index ->
         buildString {
             for (row in this@transposeString) {
-                append(row[index])
+                row.getOrNull(index)?.let { append(it) }
             }
         }
     }
