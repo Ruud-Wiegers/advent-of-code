@@ -7,13 +7,13 @@ internal class Day05Test {
 
     @Test
     fun solvePartOne() {
-        assertEquals(TODO(), Day05.solvePartOne(input))
+        assertEquals(4268, Day05.solvePartOne(input))
     }
 
     @Test
     fun solvePartTwo() {
-        assertEquals(TODO(), Day05.solvePartTwo(input))
+        assertEquals(35332647, Day05.solvePartTwo(input))
     }
 
-    private val input = """???"""
+    private val input = """[9] [*9] [/2] [1->9] [oct] [bksp]"""
 }

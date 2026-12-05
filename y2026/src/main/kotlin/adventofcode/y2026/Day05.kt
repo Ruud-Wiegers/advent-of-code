@@ -1,42 +1,45 @@
 package adventofcode.y2026
 
 import adventofcode.io.AdventSolution
+import kotlin.text.toString
 
 fun main() = Day05.solve()
 
 object Day05 : AdventSolution(2026, 5, "Rhythmic Factory") {
 
-    override fun solvePartOne(input: String): Int {
-        val buttons = parseInput(input)
-        val seen = mutableSetOf<Int>()
+    override fun solvePartOne(input: String) =
+        findReachableNumbers(parseInput(input), maxButtonPresses = 3)
 
-        var open = setOf(0)
+    override fun solvePartTwo(input: String) =
+        findReachableNumbers(parseInput(input))
 
-        repeat(3) {
-            val new = (open).flatMap { c ->
-                buttons.map { button ->
-                    button.press(c)
+    private fun parseInput(input: String): List<ButtonPress> = input.split(" ")
+        .map { it.removeSurrounding("[", "]") }
+        .map { s ->
+            when {
+                s == "oct" -> { i -> i.toString(8).toInt() }
+                s == "bksp" -> { i -> i / 10 }
+                "->" in s -> {
+                    val (a, b) = s.split("->");
+                    { i -> i.toString().replace(a, b).toInt() }
                 }
-            }.toSet()
-            seen += open
-            open = new - seen
+
+                s.startsWith("*") -> s.drop(1).toInt().let { { i -> i * it } }
+                s.startsWith("/") -> s.drop(1).toInt().let { { i -> i / it } }
+                else -> s.toInt().let { { i -> i * 10 + it } }
+            }
         }
 
-        return (seen + open).sum()
-    }
-
-
-    override fun solvePartTwo(input: String): Int {
-        val buttons = parseInput(input)
+    private fun findReachableNumbers(buttons: List<ButtonPress>, maxButtonPresses: Int? = null): Int {
         val seen = mutableSetOf<Int>()
-
         var open = setOf(0)
+        var step = 0
 
         while (open.isNotEmpty()) {
+            if (maxButtonPresses != null && maxButtonPresses < step++) break
             val new = (open).flatMap { c ->
                 buttons.mapNotNull { button ->
-                    button.press(c).takeIf { it < 10000 }
-
+                    button(c).takeIf { it < 10000 }
                 }
             }.toSet()
             seen += open
@@ -46,82 +49,6 @@ object Day05 : AdventSolution(2026, 5, "Rhythmic Factory") {
         return seen.sum()
     }
 
-    //[*6] [1->9] [9] [3] [0->4] [oct] [bksp] [/3] [*5]
-    private val inputs = listOf(
-        Button.Times(6),
-        Button.Replace(1, 9),
-        Button.Append(9),
-        Button.Append(3),
-        Button.Replace(0, 4),
-        Button.Oct,
-        Button.Backspace,
-        Button.Div(3),
-        Button.Times(5)
-    )
-
-    //[9] [*9] [/2] [1->9] [oct] [bksp]
-    private val testInput = listOf(
-        Button.Append(9),
-        Button.Times(9),
-        Button.Div(2),
-        Button.Replace(1, 9),
-        Button.Oct,
-        Button.Backspace
-    )
-
-    private fun parseInput(input: String): List<Button> = input.split(" ").map {
-        when {
-            r.matches(it) -> {
-                val (o, d) = r.matchEntire(it)!!.destructured
-                when (o) {
-                    "" -> Button.Append(d.toInt())
-                    "*" -> Button.Times(d.toInt())
-                    "/" -> Button.Div(d.toInt())
-                    else -> error("")
-                }
-            }
-
-            r2.matches(it) -> {
-                val (a, b) = r2.matchEntire(it)!!.destructured
-                Button.Replace(a.toInt(), b.toInt())
-            }
-
-            it == "[oct]" -> Button.Oct
-            it == "[bksp]" -> Button.Backspace
-            else -> error("Invalid input")
-        }
-    }
-
-    val r = """\[(.?)(\d)]""".toRegex()
-    val r2 = """\[(\d)->(\d)]""".toRegex()
-
-
-    private sealed class Button {
-        abstract fun press(input: Int): Int
-
-        data class Append(val digit: Int) : Button() {
-            override fun press(input: Int) = "$input$digit".toInt()
-        }
-
-        data class Times(val digit: Int) : Button() {
-            override fun press(input: Int) = input * digit
-        }
-
-        data class Div(val digit: Int) : Button() {
-            override fun press(input: Int) = input / digit
-        }
-
-        data class Replace(val old: Int, val new: Int) : Button() {
-            override fun press(input: Int) = input.toString().replace(old.toString(), new.toString()).toInt()
-        }
-
-        object Oct : Button() {
-            override fun press(input: Int) = input.toString(8).toInt()
-        }
-
-        object Backspace : Button() {
-            override fun press(input: Int) = input / 10
-        }
-    }
+    private typealias ButtonPress = (Int) -> Int
 
 }
