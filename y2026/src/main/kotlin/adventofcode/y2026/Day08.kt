@@ -1,9 +1,6 @@
 package adventofcode.y2026
 
 import adventofcode.io.AdventSolution
-import java.util.Arrays
-import kotlin.math.absoluteValue
-import kotlin.math.sign
 
 fun main() = Day08.solve()
 
@@ -24,25 +21,25 @@ object Day08 : AdventSolution(2026, 8, "Word Pass") {
         val (seed, o, length) = parseInput(input)
         val offset = o + 100_000_000_000_000L
 
-        val blocks = generateSequence(0L, Long::inc)
-            .scan(seed.length.toLong(), Long::plus)
-            .takeWhile { it <= offset }
-            .toList()
-            .toTypedArray()
-        blocks[0] = 0L
-
-
-        fun sourceOf(l: Long): Long {
-            val containingBlock = blocks.indexOfLast { it <= l }
-            val startOfContainingBlock = blocks[containingBlock]
-            val offsetInContainingBlock = l - startOfContainingBlock
-            val source = containingBlock + containingBlock - offsetInContainingBlock - 2
-            return source
+        val blockStarts = buildList {
+            add(0L)
+            add(seed.length.toLong())
+            var step = 1L
+            while (last() <= offset + length)
+                add(last() + step++)
         }
 
-        fun find(l: Long): Char {
-            return generateSequence(l, ::sourceOf).first { it in seed.indices }.let { seed[it.toInt()] }
+        fun sourceOf(pos: Long): Long {
+            val containingBlock = blockStarts.binarySearch(pos).let { if (it >= 0) it else -2 - it }
+            val startOfContainingBlock = blockStarts[containingBlock]
+            val offsetInContainingBlock = pos - startOfContainingBlock
+            val endOfSourceInterval = containingBlock + containingBlock - 1L
+            return endOfSourceInterval - offsetInContainingBlock - 1L
         }
+
+        fun find(l: Long): Char = generateSequence(l, ::sourceOf)
+            .first { it in seed.indices }
+            .let { seed[it.toInt()] }
 
         return (0L until length).map { find(offset + it - 1) }.joinToString("")
     }
