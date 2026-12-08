@@ -7,13 +7,15 @@ internal class Day08Test {
 
     @Test
     fun solvePartOne() {
-        assertEquals(TODO(), Day08.solvePartOne(input))
+        assertEquals("dceacbed", Day08.solvePartOne(input))
     }
 
     @Test
     fun solvePartTwo() {
-        assertEquals(TODO(), Day08.solvePartTwo(input))
+        assertEquals("edebcaac", Day08.solvePartTwo(input))
     }
 
-    private val input = """???"""
+    private val input = """Seed: abcde
+Password start: 60
+Password length: 8"""
 }
