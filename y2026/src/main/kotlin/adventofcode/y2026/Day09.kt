@@ -5,91 +5,129 @@ import adventofcode.util.collections.takeWhileDistinct
 import adventofcode.util.vector.Direction
 import adventofcode.util.vector.Direction.*
 import adventofcode.util.vector.Vec2
-import adventofcode.y2026.Day09.Connected.*
-import kotlin.math.absoluteValue
-import kotlin.math.sign
+import adventofcode.y2026.Connected.*
+import kotlin.collections.indices
 
 fun main() = Day09.solve()
 
 object Day09 : AdventSolution(2026, 9, "Peaceful Parlor") {
 
-    override fun solvePartOne(input: String): Long {
-        val g = input.lines()
-
-        val new = generateSequence(g, ::step).takeWhileDistinct().last()
-
-        return new.indices.sumOf { y ->
-            new[y].indices.sumOf { x ->
-                cost(new[y][x]) * (1 + y + 1000L * x)
-            }
-        }
-
-    }
+    override fun solvePartOne(input: String): Long = generateSequence(
+        input.lines().let(Grid::fromGrid),
+        Grid::forceValues
+    )
+        .takeWhileDistinct().last()
+        .cost()
 
     override fun solvePartTwo(input: String): Long {
-        val g = input.lines()
 
-        val new = generateSequence(g, ::step).takeWhileDistinct().last()
+        val initial = input.lines().let(Grid::fromGrid)
+        val forced = generateSequence(initial, Grid::forceValues)
+            .takeWhileDistinct().last()
 
         // one step should be: the forced steps unil exhausted
         // then color each snake a different color, mark the endpoints
         // for each endpoint, if going one way forces a loop, go the other way instead
         // rerun the whole thing (take forced steps,
 
+        return forced.cost()
+    }
 
-        return new.indices.sumOf { y ->
-            new[y].indices.sumOf { x ->
-                cost(new[y][x]) * (1 + y + 1000L * x)
+
+    private fun findSectionEnds(grid: Grid): List<List<Vec2>> {
+        val seen = mutableSetOf<Vec2>()
+        fun trace(start: Vec2): List<Vec2> {
+            val (a, b) = grid.neighbors(start)
+
+            var left = a
+          //  while (open.isNotEmpty()) {
+           //     grid[start].
+
+          //  }
+            TODO()
+        }
+
+        return buildList {
+            for (y in grid.traces.indices) {
+                for (x in grid.traces[y].indices) {
+                    val p = Vec2(x, y)
+                    if (p in seen) continue
+                    if (grid[p] in listOf(Trace.Obstruction, Trace.Unknown)) continue
+                    add(trace(Vec2(x, y)))
+                }
             }
         }
     }
+}
 
-    enum class Connected { YES, NO, UNKNOWN }
 
-    fun connection(grid: List<String>, pos: Vec2, direction: Direction): Connected {
-        val char = grid.getOrNull(pos.y)?.getOrNull(pos.x) ?: return NO
-        if (char == '.') return UNKNOWN
-        if (char == '#') return NO
-        val connection = char in when (direction) {
-            UP -> "J|L"
-            DOWN -> "7|F"
-            RIGHT -> "L-F"
-            LEFT -> "J-7"
-        }
-        return if (connection) YES else NO
-    }
+private data class Grid(val traces: List<List<Trace>>) {
 
-    fun determine(grid: List<String>, pos: Vec2): Char {
-        val current = grid[pos.y][pos.x]
-        if (current != '.') return current
-        val c = Direction.entries.associateWith { dir -> connection(grid, pos + dir.vector, dir.reverse) }
-        return when {
-            (c[UP] == YES && c[LEFT] == YES) || (c[RIGHT] == NO && c[DOWN] == NO) -> 'J'
-            (c[UP] == YES && c[RIGHT] == YES) || (c[LEFT] == NO && c[DOWN] == NO) -> 'L'
-            (c[DOWN] == YES && c[LEFT] == YES) || (c[RIGHT] == NO && c[UP] == NO) -> '7'
-            (c[DOWN] == YES && c[RIGHT] == YES) || (c[LEFT] == NO && c[UP] == NO) -> 'F'
-            (c[DOWN] == YES && c[UP] == YES) || (c[LEFT] == NO && c[RIGHT] == NO) -> '|'
-            (c[LEFT] == YES && c[RIGHT] == YES) || (c[UP] == NO && c[DOWN] == NO) -> '-'
-            else -> '.'
+    operator fun get(p: Vec2) = traces.getOrNull(p.y)?.getOrNull(p.x) ?: Trace.Obstruction
+
+
+    fun neighbors(p: Vec2): List<Vec2> = get(p).connected.map { p + it.vector }
+
+    fun cost() = traces.indices.sumOf { y ->
+        traces[y].indices.sumOf { x ->
+            traces[y][x].cost * (1 + y + 1000L * x)
         }
     }
 
-    fun step(old: List<String>): List<String> = old.indices.map { y ->
-        old[0].indices.map { x ->
-            determine(old, Vec2(x, y))
-        }.joinToString("")
+
+    fun forceValues() = Grid(
+        traces.indices.map { y ->
+            traces[0].indices.map { x ->
+                determineForced(Vec2(x, y))
+            }
+        }
+    )
+
+    fun determineForced(pos: Vec2): Trace {
+        val current = get(pos)
+        if (current != Trace.Unknown) return current
+        val c = Direction.entries.associateWith { dir ->
+            get(pos + dir.vector).isConnected(dir.reverse)
+        }
+        return Trace.entries.find { t ->
+            t.connected.all { c[it] == YES } || t.disconnected.all { c[it] == NO }
+        } ?: Trace.Unknown
     }
 
 
-    fun cost(char: Char): Int = when (char) {
-        '|' -> 2
-        '-' -> 3
-        'F' -> 5
-        '7' -> 7
-        'L' -> 11
-        'J' -> 13
-        else -> 0
+    override fun toString() = traces.joinToString("\n") { it.map { it.char }.joinToString("") }
+
+    companion object {
+        fun fromGrid(grid: List<String>) = Grid(grid.map {
+            it.map { s ->
+                Trace.entries.first { t -> t.char == s }
+            }
+        })
     }
 
+}
 
+private enum class Connected { YES, NO, UNKNOWN }
+
+
+private enum class Trace(
+    val char: Char,
+    val connected: List<Direction>,
+    val disconnected: List<Direction>,
+    val cost: Int
+) {
+    Vertical('|', listOf(UP, DOWN), listOf(LEFT, RIGHT), 2),
+    Horizontal('-', listOf(LEFT, RIGHT), listOf(UP, DOWN), 3),
+    F('F', listOf(DOWN, RIGHT), listOf(LEFT, UP), 5),
+    Seven('7', listOf(LEFT, DOWN), listOf(UP, RIGHT), 7),
+    L('L', listOf(UP, RIGHT), listOf(LEFT, DOWN), 11),
+    J('J', listOf(LEFT, UP), listOf(DOWN, RIGHT), 13),
+    Unknown('.', emptyList(), emptyList(), 0),
+    Obstruction('#', emptyList(), Direction.entries, 0);
+
+    fun isConnected(direction: Direction): Connected = when {
+        direction in connected -> YES
+        direction in disconnected -> NO
+        else -> UNKNOWN
+    }
 }
