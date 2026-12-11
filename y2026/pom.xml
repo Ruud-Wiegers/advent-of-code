@@ -17,6 +17,11 @@
             <groupId>nl.rwiegers</groupId>
             <artifactId>shared</artifactId>
         </dependency>
+        <dependency>
+            <groupId>tools.aqua</groupId>
+            <artifactId>z3-turnkey</artifactId>
+            <version>4.14.1</version>
+        </dependency>
     </dependencies>
 
     <build>
@@ -24,11 +29,6 @@
             <plugin>
                 <groupId>org.jetbrains.kotlin</groupId>
                 <artifactId>kotlin-maven-plugin</artifactId>
-                <configuration>
-                    <args>
-                        <arg>-Xcontext-parameters</arg>
-                    </args>
-                </configuration>
             </plugin>
         </plugins>
     </build>
