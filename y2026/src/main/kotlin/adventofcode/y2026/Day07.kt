@@ -3,8 +3,6 @@ package adventofcode.y2026
 import adventofcode.io.AdventSolution
 import adventofcode.util.vector.Vec2
 import com.microsoft.z3.*
-import com.microsoft.z3.BoolSort
-import com.microsoft.z3.Expr
 
 
 fun main() = Day07.solve()
@@ -18,7 +16,11 @@ object Day07 : AdventSolution(2026, 7, "Lava Flows") {
             usefulRules = usefulRules.filter { it.key !in values }
             val applicable = usefulRules.filter { it.required.all { it in values } }
             applicable.forEach { rule ->
-                values[rule.key] = rule.solve(values)
+                values[rule.key] = when (rule) {
+                    is InferenceRule.Equal -> rule.v
+                    is InferenceRule.Between -> (values.getValue(rule.a) + values.getValue(rule.b)) / 2
+                    is InferenceRule.Offset -> values.getValue(rule.source) + rule.delta
+                }
             }
         }
         return values.getValue("SHOVEL")
@@ -114,20 +116,7 @@ private sealed class InferenceRule(
     val key: String,
     val required: Set<String>
 ) {
-
-    abstract fun solve(values: Map<String, Vec2>): Vec2
-
-    class Equal(key: String, val v: Vec2) : InferenceRule(key, emptySet()) {
-        override fun solve(values: Map<String, Vec2>) = v
-    }
-
-    class Offset(key: String, val source: String, val delta: Vec2) : InferenceRule(key, setOf(source)) {
-        override fun solve(values: Map<String, Vec2>): Vec2 {
-            return values.getValue(source) + delta
-        }
-    }
-
-    class Between(key: String, val a: String, val b: String) : InferenceRule(key, setOf(a, b)) {
-        override fun solve(values: Map<String, Vec2>): Vec2 = (values.getValue(a) + values.getValue(b)) / 2
-    }
+    class Equal(key: String, val v: Vec2) : InferenceRule(key, emptySet())
+    class Between(key: String, val a: String, val b: String) : InferenceRule(key, setOf(a, b))
+    class Offset(key: String, val source: String, val delta: Vec2) : InferenceRule(key, setOf(source))
 }
