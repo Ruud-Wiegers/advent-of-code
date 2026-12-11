@@ -5,6 +5,7 @@ import adventofcode.util.collections.takeWhileDistinct
 import adventofcode.util.vector.Direction
 import adventofcode.util.vector.Direction.*
 import adventofcode.util.vector.Vec2
+import adventofcode.util.vector.neighbors
 import adventofcode.y2026.Connected.*
 import kotlin.collections.indices
 
@@ -21,30 +22,54 @@ object Day09 : AdventSolution(2026, 9, "Peaceful Parlor") {
 
     override fun solvePartTwo(input: String): Long {
 
-        val initial = input.lines().let(Grid::fromGrid)
-        val forced = generateSequence(initial, Grid::forceValues)
-            .takeWhileDistinct().last()
+        var currentGrid = input.lines().let(Grid::fromGrid)
 
-        // one step should be: the forced steps unil exhausted
-        // then color each snake a different color, mark the endpoints
-        // for each endpoint, if going one way forces a loop, go the other way instead
-        // rerun the whole thing (take forced steps,
+        while (!currentGrid.isSolved()) {
+            currentGrid = generateSequence(currentGrid, Grid::forceValues).takeWhileDistinct().last()
 
-        return forced.cost()
+            if (currentGrid.isSolved()) break
+
+            findSectionEnds(currentGrid).filter { it.openA.distance(it.openB) == 1 }.forEach { s ->
+                currentGrid.forceNoLoops(s.endA, s.openA, s.openB)
+                currentGrid.forceNoLoops(s.endB, s.openB, s.openA)
+            }
+        }
+
+        return currentGrid.cost()
     }
 
 
-    private fun findSectionEnds(grid: Grid): List<List<Vec2>> {
+    private fun Grid.forceNoLoops(endA: Vec2,openA: Vec2,openB: Vec2) {
+        val directionToSection = Direction.entries.first { it.vector == endA - openA }
+        val directionToLoop = Direction.entries.first { it.vector == openB - openA }
+        val candidates = Direction.entries - directionToSection - directionToLoop
+
+        val proper = candidates.singleOrNull { it.reverse !in get(openA + it.vector ).disconnected }
+
+        if (proper != null) {
+            val trace = Trace.entries.single { directionToSection in it.connected && proper in it.connected }
+            this.set(openA, trace)
+        }
+
+
+    }
+
+
+    private fun findSectionEnds(grid: Grid): List<SectionEnds> {
+
         val seen = mutableSetOf<Vec2>()
-        fun trace(start: Vec2): List<Vec2> {
+        fun findEnd(start: Vec2, next: Vec2) = generateSequence(listOf(start, next)) { (a, b) ->
+            val c = grid.neighbors(b).find { it != a }
+            c?.let { listOf(b, c) }
+        }.onEach { seen += it.first() }.last()
+
+        fun trace(start: Vec2): SectionEnds {
             val (a, b) = grid.neighbors(start)
 
-            var left = a
-          //  while (open.isNotEmpty()) {
-           //     grid[start].
+            val (end1, open1) = findEnd(start, a)
+            val (end2, open2) = findEnd(start, b)
 
-          //  }
-            TODO()
+            return SectionEnds(end1, end2, open1, open2)
         }
 
         return buildList {
@@ -60,11 +85,15 @@ object Day09 : AdventSolution(2026, 9, "Peaceful Parlor") {
     }
 }
 
+private data class SectionEnds(
+    val endA: Vec2, val endB: Vec2, val openA: Vec2, val openB: Vec2
+)
 
-private data class Grid(val traces: List<List<Trace>>) {
+private data class Grid(val traces: List<MutableList<Trace>>) {
 
     operator fun get(p: Vec2) = traces.getOrNull(p.y)?.getOrNull(p.x) ?: Trace.Obstruction
 
+    fun isSolved() = traces.none { it.any { it == Trace.Unknown } }
 
     fun neighbors(p: Vec2): List<Vec2> = get(p).connected.map { p + it.vector }
 
@@ -79,7 +108,7 @@ private data class Grid(val traces: List<List<Trace>>) {
         traces.indices.map { y ->
             traces[0].indices.map { x ->
                 determineForced(Vec2(x, y))
-            }
+            }.toMutableList()
         }
     )
 
@@ -96,12 +125,15 @@ private data class Grid(val traces: List<List<Trace>>) {
 
 
     override fun toString() = traces.joinToString("\n") { it.map { it.char }.joinToString("") }
+    fun set(pos: Vec2, trace: Trace) {
+        traces[pos.y][pos.x] = trace
+    }
 
     companion object {
         fun fromGrid(grid: List<String>) = Grid(grid.map {
             it.map { s ->
                 Trace.entries.first { t -> t.char == s }
-            }
+            }.toMutableList()
         })
     }
 
@@ -125,9 +157,9 @@ private enum class Trace(
     Unknown('.', emptyList(), emptyList(), 0),
     Obstruction('#', emptyList(), Direction.entries, 0);
 
-    fun isConnected(direction: Direction): Connected = when {
-        direction in connected -> YES
-        direction in disconnected -> NO
+    fun isConnected(direction: Direction): Connected = when (direction) {
+        in connected -> YES
+        in disconnected -> NO
         else -> UNKNOWN
     }
 }
