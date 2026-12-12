@@ -3,29 +3,32 @@ package adventofcode.y2026
 import adventofcode.io.AdventSolution
 import adventofcode.util.vector.Vec2
 import adventofcode.util.vector.neighbors
+import kotlin.collections.toLongArray
+import kotlin.math.absoluteValue
 
 fun main() = Day12.solve()
 
 object Day12 : AdventSolution(2026, 12, "Unfathomable Workshop ") {
 
     override fun solvePartTwo(input: String) = "Free Star!"
-    override fun solvePartOne(input: String): Int {
+    override fun solvePartOne(input: String): Long {
         val rooms = parseInput(input)
 
-        val mundaneRooms: Map<Char, AdjacencyMatrix> = rooms.associate { it.name to solveInstanceMaze(it.instance).toAdjacenyMatrix() }
+        val mundaneRooms: Map<Char, AdjacencyMatrix> =
+            rooms.associate { it.name to solveInstanceMaze(it.instance).toAdjacenyMatrix() }
 
         val instanceFactor = rooms.first().instance.size
-        var instanceSize = 1
+        var instanceSize = 1L
 
         var current = mundaneRooms
         repeat(9) {
             instanceSize *= instanceFactor
-            current=  rooms.associate { it.name to solveTemplateMaze(it.template, current, instanceSize) }
+            current = rooms.associate { it.name to solveTemplateMaze(it.template, current, instanceSize) }
             println(it)
         }
 
-        val solution= current.getValue('T')
-        val left = solution.locations.indices.filter { solution.locations[it].x == 0 }
+        val solution = current.getValue('T')
+        val left = solution.locations.indices.filter { solution.locations[it].x == 0L }
         val max = solution.locations.maxOf { it.x }
         val right = solution.locations.indices.filter { solution.locations[it].x == max }
 
@@ -82,19 +85,19 @@ object Day12 : AdventSolution(2026, 12, "Unfathomable Workshop ") {
     }
 }
 
-/**
- * @param blockSize the width/height of one block in [blocks]' coordinates:
- * the instance size at depth 1, and that times the template size for every level deeper.
- */
-private fun solveTemplateMaze(maze: List<String>, blocks: Map<Char, AdjacencyMatrix>, blockSize: Int): AdjacencyMatrix {
+private fun solveTemplateMaze(
+    maze: List<String>,
+    blocks: Map<Char, AdjacencyMatrix>,
+    blockSize: Long
+): AdjacencyMatrix {
     //get an adjacency matrix for each block, offset by its position in the maze
     val blocks = buildList {
         maze.forEachIndexed { y, line ->
             line.forEachIndexed { x, c ->
-                val offset = Vec2(x,y) * blockSize
+                val offset = Vec2Long(x.toLong(), y.toLong()) * blockSize
                 val t = blocks.getValue(c)
                 //shallow copy of distances, should work because of what we're doing
-               add( AdjacencyMatrix(t.locations.map { it +offset }, t.distances))
+                add(AdjacencyMatrix(t.locations.map { it + offset }, t.distances))
             }
         }
     }
@@ -107,11 +110,7 @@ private fun solveTemplateMaze(maze: List<String>, blocks: Map<Char, AdjacencyMat
     return combined.cullToEdges().cullToReachable()
 }
 
-/**
- * All-pairs shortest paths, in place (Floyd–Warshall): afterwards this[i][j] is the
- * shortest distance from i to j, or NO_PATH. The diagonal is left untouched.
- */
-private fun Array<IntArray>.solveWithFloydWarshall() {
+private fun Array<LongArray>.solveWithFloydWarshall() {
     val noPath = AdjacencyMatrix.NO_PATH
 
     for (k in indices) {
@@ -137,16 +136,16 @@ private fun Distances.toAdjacenyMatrix(): AdjacencyMatrix {
     val locations = keys.toList()
     val distances = locations.map { l1 ->
         locations.map { l2 ->
-            this[l1]?.get(l2) ?: AdjacencyMatrix.NO_PATH
-        }.toIntArray()
+            this[l1]?.get(l2)?.toLong() ?: AdjacencyMatrix.NO_PATH
+        }.toLongArray()
     }.toTypedArray()
 
-    return AdjacencyMatrix(locations, distances)
+    return AdjacencyMatrix(locations.map { Vec2Long(it.x.toLong(),it.y.toLong()) }, distances)
 }
 
 private fun combine(groups: List<AdjacencyMatrix>): AdjacencyMatrix {
     val locations = groups.flatMap { it.locations }
-    val distances = Array(locations.size) { IntArray(locations.size) { AdjacencyMatrix.NO_PATH } }
+    val distances = Array(locations.size) { LongArray(locations.size) { AdjacencyMatrix.NO_PATH } }
 
     //copy each block
     val offsets = groups.scan(0) { acc, it -> acc + it.locations.size }
@@ -161,14 +160,14 @@ private fun combine(groups: List<AdjacencyMatrix>): AdjacencyMatrix {
     //connect corridors between blocks: mark adjacent locations as distance 1
     locations.forEachIndexed { i1, l1 ->
         locations.forEachIndexed { i2, l2 ->
-            if (l1.distance(l2) == 1) distances[i1][i2] = 1
+            if (l1.distance(l2) == 1L) distances[i1][i2] = 1
         }
     }
     return AdjacencyMatrix(locations, distances)
 }
 
 
-private class AdjacencyMatrix(val locations: List<Vec2>, val distances: Array<IntArray>) {
+private class AdjacencyMatrix(val locations: List<Vec2Long>, val distances: Array<LongArray>) {
 
     fun cullToEdges(): AdjacencyMatrix {
         val n = locations.minOf { it.y }
@@ -189,12 +188,12 @@ private class AdjacencyMatrix(val locations: List<Vec2>, val distances: Array<In
     private fun cull(toKeep: List<Int>): AdjacencyMatrix {
         return AdjacencyMatrix(
             locations = toKeep.map { locations[it] },
-            distances = toKeep.map { s -> toKeep.map { t -> distances[s][t] }.toIntArray() }.toTypedArray()
+            distances = toKeep.map { s -> toKeep.map { t -> distances[s][t] }.toLongArray() }.toTypedArray()
         )
     }
 
     companion object {
-        const val NO_PATH: Int = Int.MAX_VALUE
+        const val NO_PATH: Long = Long.MAX_VALUE
     }
 
 
@@ -203,3 +202,11 @@ private class AdjacencyMatrix(val locations: List<Vec2>, val distances: Array<In
 private data class RoomInput(val name: Char, val template: List<String>, val instance: List<String>)
 
 
+private data class Vec2Long(val x: Long, val y: Long){
+    operator fun plus(o: Vec2Long) = Vec2Long(x + o.x, y + o.y)
+    operator fun minus(o: Vec2Long) = Vec2Long(x - o.x, y - o.y)
+    operator fun div(o: Long) = Vec2Long(x / o, y / o)
+    operator fun times(o: Long) = Vec2Long(x * o, y * o)
+    fun distance(o: Vec2Long) = (o - this).let { it.x.absoluteValue + it.y.absoluteValue }
+
+}
