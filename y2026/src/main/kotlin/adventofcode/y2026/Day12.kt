@@ -6,17 +6,34 @@ import adventofcode.util.vector.neighbors
 
 fun main() = Day12.solve()
 
-object Day12 : AdventSolution(2026, 12, "???") {
+object Day12 : AdventSolution(2026, 12, "Unfathomable Workshop ") {
 
     override fun solvePartTwo(input: String) = "Free Star!"
     override fun solvePartOne(input: String): Int {
         val rooms = parseInput(input)
 
-        val terminals = rooms.associate { it.name to solveInstanceMaze(it.instance) }
+        val mundaneRooms: Map<Char, AdjacencyMatrix> = rooms.associate { it.name to solveInstanceMaze(it.instance).toAdjacenyMatrix() }
 
+        val instanceFactor = rooms.first().instance.size
+        var instanceSize = 1
 
+        var current = mundaneRooms
+        repeat(9) {
+            instanceSize *= instanceFactor
+            current=  rooms.associate { it.name to solveTemplateMaze(it.template, current, instanceSize) }
+            println(it)
+        }
 
-        return 0
+        val solution= current.getValue('T')
+        val left = solution.locations.indices.filter { solution.locations[it].x == 0 }
+        val max = solution.locations.maxOf { it.x }
+        val right = solution.locations.indices.filter { solution.locations[it].x == max }
+
+        return left.minOf { start ->
+            right.minOf { end ->
+                solution.distances[start][end]
+            }
+        }
     }
 
 
@@ -65,15 +82,89 @@ object Day12 : AdventSolution(2026, 12, "???") {
     }
 }
 
+/**
+ * @param blockSize the width/height of one block in [blocks]' coordinates:
+ * the instance size at depth 1, and that times the template size for every level deeper.
+ */
+private fun solveTemplateMaze(maze: List<String>, blocks: Map<Char, AdjacencyMatrix>, blockSize: Int): AdjacencyMatrix {
+    //get an adjacency matrix for each block, offset by its position in the maze
+    val blocks = buildList {
+        maze.forEachIndexed { y, line ->
+            line.forEachIndexed { x, c ->
+                val offset = Vec2(x,y) * blockSize
+                val t = blocks.getValue(c)
+                //shallow copy of distances, should work because of what we're doing
+               add( AdjacencyMatrix(t.locations.map { it +offset }, t.distances))
+            }
+        }
+    }
+    //combine all matrices
+    val combined = combine(blocks)
+
+    //do pathfinding on the big matrix
+    combined.distances.solveWithFloydWarshall()
+
+    return combined.cullToEdges().cullToReachable()
+}
+
+/**
+ * All-pairs shortest paths, in place (Floyd–Warshall): afterwards this[i][j] is the
+ * shortest distance from i to j, or NO_PATH. The diagonal is left untouched.
+ */
+private fun Array<IntArray>.solveWithFloydWarshall() {
+    val noPath = AdjacencyMatrix.NO_PATH
+
+    for (k in indices) {
+        val rowK = this[k]
+        for (i in indices) {
+            val ik = this[i][k]
+            if (i == k || ik == noPath) continue
+            val rowI = this[i]
+            for (j in indices) {
+                if (j == i || j == k) continue
+                val kj = rowK[j]
+                if (kj == noPath) continue
+                val alt = ik + kj
+                if (alt < rowI[j]) rowI[j] = alt
+            }
+        }
+    }
+}
 
 private typealias Distances = Map<Vec2, Map<Vec2, Int>>
 
+private fun Distances.toAdjacenyMatrix(): AdjacencyMatrix {
+    val locations = keys.toList()
+    val distances = locations.map { l1 ->
+        locations.map { l2 ->
+            this[l1]?.get(l2) ?: AdjacencyMatrix.NO_PATH
+        }.toIntArray()
+    }.toTypedArray()
 
-private fun combine(groups: List<AdjacencyMatrix>) {
+    return AdjacencyMatrix(locations, distances)
+}
+
+private fun combine(groups: List<AdjacencyMatrix>): AdjacencyMatrix {
     val locations = groups.flatMap { it.locations }
-    val distances = Array<IntArray>(locations.size) { IntArray(locations.size) { AdjacencyMatrix.NO_PATH } }
+    val distances = Array(locations.size) { IntArray(locations.size) { AdjacencyMatrix.NO_PATH } }
+
     //copy each block
-    //mark adjacent locations as distance 1
+    val offsets = groups.scan(0) { acc, it -> acc + it.locations.size }
+    groups.forEachIndexed { gi, group ->
+        group.distances.forEachIndexed { y, row ->
+            row.forEachIndexed { x, dist ->
+                distances[y + offsets[gi]][x + offsets[gi]] = dist
+            }
+        }
+    }
+
+    //connect corridors between blocks: mark adjacent locations as distance 1
+    locations.forEachIndexed { i1, l1 ->
+        locations.forEachIndexed { i2, l2 ->
+            if (l1.distance(l2) == 1) distances[i1][i2] = 1
+        }
+    }
+    return AdjacencyMatrix(locations, distances)
 }
 
 
