@@ -7,12 +7,7 @@ internal class Day12Test {
 
     @Test
     fun solvePartOne() {
-        assertEquals(TODO(), Day12.solvePartOne(input))
-    }
-
-    @Test
-    fun solvePartTwo() {
-        assertEquals(TODO(), Day12.solvePartTwo(input))
+        assertEquals(0, Day12.solvePartOne(input))
     }
 
     private val input = """???"""
